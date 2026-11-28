@@ -66,7 +66,7 @@ a courtesy.
 
 **VMware in particular.** The ESXi handling shipped in 0.3.87 is unit-tested and
 has **never been run against a live ESXi cloud** — see
-[Limitations §14](LIMITATIONS.md). If you are pointing Perch at
+[Limitations §14](docs/LIMITATIONS.md). If you are pointing Perch at
 VMware-managed Morpheus you are the first, and anything you see is worth
 sending, including it simply working.
 
@@ -83,7 +83,7 @@ sending, including it simply working.
 | Anything else | A blank issue. They are enabled on purpose. |
 
 Before filing anything except the first, it is worth reading
-[Limitations](LIMITATIONS.md) and [Troubleshooting](docs/TROUBLESHOOTING.md)
+[Limitations](docs/LIMITATIONS.md) and [Troubleshooting](docs/TROUBLESHOOTING.md)
 — several of the commonest reports are answered there, and an empty layer with
 zero rows behind it is correct rather than broken.
 

@@ -8,9 +8,14 @@
 | Browser | anything current; the graph is canvas-based |
 | Permissions to view the report | `Operations: Reports` |
 | Permissions to view the tabs | `Provisioning: Instances`, `Infrastructure: Hosts` |
+| Permission to load the **server** tab's graph | the role permission with code `admin-cm`, at `Full` — see below |
 | Host telemetry *(optional)* | Morpheus agent on each hypervisor, plus libvirt and Open vSwitch |
 
 Perch declares a minimum appliance version of 9.0.1 and Morpheus enforces it at upload. Earlier versions are not supported — not as a policy, but because the plugin has never been run on one.
+
+**The server tab needs Morpheus 9.1 (from Perch 0.3.103).** Its graph is fetched from a plugin route, `/plugin/perch/tab`, after the page loads. Plugin routes have been seen answering on Morpheus 9.1.0 and were never seen answering on 9.0. On 9.0.x the server tab is expected to show its placeholder and then fail to load; the report and the instance, network and cluster tabs do not use a route and are unaffected. If the server tab matters to you on 9.0.x, stay on 0.3.102. The minimum stays at 9.0.1 because raising it would refuse the upload outright and take away the parts that do work there.
+
+**The server tab's graph is admin-only in this release.** The route requires `admin-cm` / `Full`, which is stricter than the permission that opens a server's detail page. A user without it sees the tab's placeholder and then an error instead of the graph. Why, and what else gates the route, is in [SECURITY.md](../SECURITY.md#http-routes--two-and-one-returns-topology).
 
 Perch is **read-only**. Installing it cannot change your estate.
 
@@ -48,14 +53,14 @@ Three checks, cheapest first.
 **The assets actually loaded.** Open any surface, then the browser console (F12). Each Perch asset announces itself with the build it came from:
 
 ```
-[perch-asset] perch.js build 0.3.86 loaded and executed to completion
-[perch-asset] perch-layers.js build 0.3.86 loaded and executed to completion
-[perch-asset] perch-resize.js build 0.3.86 loaded and executed to completion
-[perch-asset] perch-search.js build 0.3.86 loaded and executed to completion
-[perch-asset] perch-edge-labels.js build 0.3.86 loaded and executed to completion
+[perch-asset] perch.js build 0.3.105 loaded and executed to completion
+[perch-asset] perch-layers.js build 0.3.105 loaded and executed to completion
+[perch-asset] perch-resize.js build 0.3.105 loaded and executed to completion
+[perch-asset] perch-search.js build 0.3.105 loaded and executed to completion
+[perch-asset] perch-edge-labels.js build 0.3.105 loaded and executed to completion
 ```
 
-**The version in those lines is the one actually running in the browser.** Morpheus caches plugin assets and browsers cache them again, so this is the only reliable way to tell a stale asset from a fix that did not work. If the build number is older than the jar you uploaded, hard-refresh; if it persists, the appliance is still serving the previous asset.
+**The version in those lines is the one actually running in the browser.** Morpheus caches plugin assets and browsers cache them again, so this is the only reliable way to tell a stale asset from a fix that did not work. From 0.3.105 every asset URL carries the release (`?v=0.3.105`), so a new version is fetched without a hard refresh. If the build number is still older than the jar you uploaded, hard-refresh; if it persists, the appliance is still serving the previous asset.
 
 An absent line means that file never finished executing — see [Troubleshooting](TROUBLESHOOTING.md).
 
@@ -173,11 +178,91 @@ A report that hangs is worse than a report missing a layer, which is why both de
 
 ---
 
+## Plugin settings that affect cost
+
+Administration → Integrations → Plugins → Perch → Edit.
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Topology tab on detail pages** | `on` | Three states — see below. |
+| **When the Server topology tab loads** | `onOpen` | `onOpen` fetches the server tab's graph the first time the tab is opened; `manual` waits for its *Load* button. Server tab only, from 0.3.103 — see below. |
+| **Settings cache lifetime (seconds)** | 30 | How long Perch reuses one read of its settings before checking again. |
+| **Schema cache lifetime (minutes)** | 10 | How long one `information_schema` read is reused across renders. 0 disables caching. |
+| **Enable host telemetry** | off | Master gate for the SSH layers. |
+| **Enable LLDP neighbour discovery** | off | Second, separate gate — LLDP needs a package installed. |
+| **Also run host telemetry on tabs** | off | A report is run deliberately; a tab renders on every page view. |
+| **Per-host command timeout (seconds)** | 10 | One host, one command. |
+| **Total wall-clock budget (seconds)** | 45 | Across all hosts **and all telemetry phases in the run**. |
+
+### Topology tab on detail pages
+
+**This is the first setting to reach for if detail pages feel slow.**
+
+| Mode | Tab appears? | What Perch does on a detail page |
+|---|---|---|
+| `on` *(default)* | yes | Collects and draws the topology. |
+| `off` | **yes** | **Nothing.** No database connection, no collectors, no graph. The tab renders one sentence saying it is switched off and where to change it. |
+| `hidden` | no | Nothing, and no tab either. |
+
+**Why `off` still shows the tab.** A missing tab is indistinguishable from an
+uninstalled plugin, so if you turn Perch off to test whether it is what is
+slowing your pages, `hidden` leaves you with no confirmation that you did.
+`off` leaves a tab that states its own condition.
+
+To confirm it actually stopped collecting, check the appliance log:
+
+```
+[perch] render surface=server-tab id=14 mode=off ms.total=3 ... collectors=0 nodes=0 edges=0
+```
+
+`mode=off collectors=0` is the proof. A page that merely looks quicker is not.
+
+**The report is unaffected in every mode.** This setting covers detail-page tabs
+only, because a report is run deliberately and a tab renders on every page view.
+
+### When the Server topology tab loads
+
+**From 0.3.103 the server tab no longer collects while the detail page loads.**
+The page carries a small placeholder, and the graph is fetched when the tab is
+first visible. An unopened tab costs the page nothing. The instance, network and
+cluster tabs still collect during page load in this release.
+
+| Mode | What happens |
+|---|---|
+| `onOpen` *(default)* | The graph is fetched the first time the tab is opened, with a running timer, then "Loaded in N.N s". |
+| `manual` | Nothing is fetched until *Load* is pressed. |
+
+Each user can also tick **Don't auto-load this tab** on the tab itself. That
+forces `manual` for them, in that browser only.
+
+*Refresh* fetches a freshly collected graph instead of the cached one. On
+failure the tab says why and offers *Retry*.
+
+The first server detail page after a plugin restart may auto-load even in
+`manual`, because the placeholder never reads settings itself and the settings
+cache starts empty. Every page after the first request follows the setting.
+
+Neither setting affects the report.
+
+### A change is not instant
+
+**Morpheus gives plugins no notification when settings are saved.** There is no
+callback in the plugin API to hook, so Perch re-reads its settings on a timer
+instead — the *Settings cache lifetime* above, 30 seconds by default.
+
+So after changing the tab mode, **allow up to 30 seconds and reload the page.**
+Lower the cache lifetime for a faster response at the cost of more reads; 0
+re-reads on every page view and is not recommended.
+
+---
+
 ## Upgrading
 
 Upload the new jar the same way. Morpheus replaces the running plugin.
 
 After upgrading, **check the console build lines from step 3.** Asset caching is the most common reason a new version appears to change nothing.
+
+**Upgrading to 0.3.105 or later needs no hard refresh.** From 0.3.105 every asset URL carries the release, so a browser that has loaded Perch before fetches the new files on its own. Earlier releases requested assets at fixed URLs that Morpheus lets browsers cache for a year, so a returning browser could run the previous release's scripts.
 
 ## Uninstalling
 

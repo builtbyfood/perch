@@ -124,29 +124,45 @@ This is a property of how Perch reads, not a defect awaiting a patch. It is
 stated in full in [SECURITY.md](../SECURITY.md), and if you run sub-tenants you
 should read that before exposing Perch to them.
 
-**Perch has no functioning plugin-owned routes.** Its code declares four, and on
-the verified appliance none of them ever answered. Nothing in Perch depends on
-them: every surface is rendered through Morpheus's own report and tab providers.
-See [SECURITY.md](../SECURITY.md).
+**Perch has two plugin-owned routes, and on Morpheus 9.1.0 both answer.**
+`/plugin/perch/ping` returns the plugin version and nothing else.
+`/plugin/perch/tab` returns the server tab's graph for one server. It reads the
+database with no tenant evaluation, like every other surface, behind the route
+permission `admin-cm / full` and a per-user lookup of the requested server. The
+report and the instance, network and cluster tabs still render through Morpheus's
+own providers and use no route. The same build answered on no route on Morpheus
+9.0, for a reason that is not known. Gates, observations and dates are in
+[SECURITY.md](../SECURITY.md#http-routes--two-and-one-returns-topology).
 
 ---
 
 ## The browser half
 
-The graph is drawn client-side from a JSON payload embedded in the page. The
-layer toggles, search, hop expansion and edge-label decluttering all operate on
-data already in the browser — **none of them re-query anything.** Changing a
-layer toggle costs nothing and cannot fail.
+The graph is drawn client-side from a JSON payload. On the report and on the
+instance, network and cluster tabs that payload is embedded in the page. **The
+server tab (0.3.103 on) embeds only a small placeholder.** It fetches the graph
+from `/plugin/perch/tab` when the tab is first visible, or when *Load* is pressed
+if *Tab load mode* is `manual`, so an unopened tab costs the page nothing.
+*Refresh* asks for a freshly collected graph. Once the graph is in the browser,
+the layer toggles, search, hop expansion and edge-label decluttering all operate
+on data already there — **none of them re-query anything.** Changing a layer
+toggle costs nothing and cannot fail.
 
 Every Perch asset announces its build number to the browser console:
 
 ```
-[perch-asset] perch.js build 0.3.102 loaded and executed to completion
+[perch-asset] perch.js build 0.3.105 loaded and executed to completion
 ```
 
 **That line is the only reliable way to tell a cached asset from a fix that did
 not work.** Morpheus caches plugin assets and browsers cache them again; the two
 are indistinguishable from every other angle.
+
+From 0.3.105 every asset URL carries the release (`perch.js?v=0.3.105`), so
+upgrading makes the browser fetch the new files without a hard refresh. Before
+0.3.105 the URLs never changed, Morpheus serves assets with a one-year cache
+lifetime, and a returning browser could run the previous release's scripts. The
+console line is still how you confirm which build is running.
 
 ---
 

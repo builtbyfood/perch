@@ -1,6 +1,6 @@
 # Diagnostics
 
-Perch has been developed and verified against one type of environment, yours is almost certainly different, and that difference is usually the answer.
+Perch has been developed and verified against exactly one environment — a small KVM / Open vSwitch estate. Yours is almost certainly different, and that difference is usually the answer.
 
 These tools exist to capture *what is different*, so an empty layer or a wrong glyph can be diagnosed rather than guessed at.
 
@@ -18,7 +18,7 @@ These tools exist to capture *what is different*, so an empty layer or a wrong g
 
 Everything Perch collects comes from these three, and this table is the whole of it — what each one gathers, where you run it, where it writes, and what to do with the file afterwards.
 
-| | [`perch-diag-appliance.sh`](../scripts/perch-diag-appliance.sh) | [`perch-diag-hypervisor.sh`](../scripts/perch-diag-hypervisor.sh) | [`perch-diag-queries.sql`](../scripts/perch-diag-queries.sql) |
+| | [`perch-diag-appliance.sh`](../tools/perch-diag-appliance.sh) | [`perch-diag-hypervisor.sh`](../tools/perch-diag-hypervisor.sh) | [`perch-diag-queries.sql`](../tools/perch-diag-queries.sql) |
 |---|---|---|---|
 | **Run it on** | The Morpheus **appliance** — the machine serving the UI | **Each hypervisor** Morpheus manages | The appliance database |
 | **When** | **Always.** This is the important one | Only if you are using host-telemetry layers | Only if the appliance script reported `SKIPPED` for §10 |
@@ -32,9 +32,9 @@ Everything Perch collects comes from these three, and this table is the whole of
 
 **All three describe your estate**, and the issue tracker is public. [FEEDBACK.md](../FEEDBACK.md#redacting-without-destroying-the-value) lists which fields identify you and how to redact them without making the file useless. The five credential-bearing columns — `config`, `ssh_password`, `raw_data`, `last_stats`, `service_password` — are excluded by construction, so there are no secrets to find; the job left to you is identity.
 
-### The fourth file in `scripts/` is not a diagnostic
+### The fourth file in `tools/` is not a diagnostic
 
-[`perch-lldp-setup.sh`](../scripts/perch-lldp-setup.sh) **installs and configures `lldpd` receive-only** on a hypervisor. It is setup, it makes changes, and it collects nothing. It is in the same directory as the three above and is listed here only so that nobody runs it looking for a log file. See [Install](../INSTALL.md#lldp-prerequisite).
+[`perch-lldp-setup.sh`](../tools/perch-lldp-setup.sh) **installs and configures `lldpd` receive-only** on a hypervisor. It is setup, it makes changes, and it collects nothing. It is in the same directory as the three above and is listed here only so that nobody runs it looking for a log file. See [Install](INSTALL.md#lldp-prerequisite--a-package-not-a-setting).
 
 ### Two more diagnostics that are not scripts
 
@@ -71,7 +71,7 @@ Read-only. Collects the Morpheus version, plugin load state, recent Perch log li
 
 ## 1b. The database survey by hand — only if §10 said SKIPPED
 
-The appliance script runs [`perch-diag-queries.sql`](../scripts/perch-diag-queries.sql) for you. Run it yourself only when the script reported `SKIPPED` for section 10 — which happens when Morpheus uses an external database, or when the password could not be read from `/etc/morpheus/morpheus-secrets.json`.
+The appliance script runs [`perch-diag-queries.sql`](../tools/perch-diag-queries.sql) for you. Run it yourself only when the script reported `SKIPPED` for section 10 — which happens when Morpheus uses an external database, or when the password could not be read from `/etc/morpheus/morpheus-secrets.json`.
 
 ```bash
 /opt/morpheus/embedded/mysql/bin/mysql -u morpheus -h 127.0.0.1 -p morpheus \
@@ -163,7 +163,7 @@ The scripts capture numbers; these are the questions they cannot answer. A one-l
 
 1. **Hypervisor / cloud type** — VMware, Nutanix, Hyper-V, KVM, AWS, Azure, GCP, mixed?
 2. **Scale** — how many servers, networks, clouds? Layouts and fanout guards are tuned to small numbers.
-3. **Multi-tenant?** Perch does not filter by tenant — see [Limitations](../LIMITATIONS.md). If you run sub-tenants, say so.
+3. **Multi-tenant?** Perch does not filter by tenant — see [Limitations](LIMITATIONS.md). If you run sub-tenants, say so.
 4. **Which layers are empty**, and did you expect data there? Empty is often correct.
 5. **Anything that looked wrong but did not error** — a wrong count, an odd glyph, a node in the wrong table. Silent wrongness is the most valuable bug class and the hardest to catch from logs.
 

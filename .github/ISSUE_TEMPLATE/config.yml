@@ -1,0 +1,34 @@
+# =============================================================================
+# GitHub requires contact_links[].url to be ABSOLUTE — a relative path is
+# rejected — so the repository slug is written out here and nowhere else in the
+# tree. If the repository is ever renamed or moved, these three links are what
+# breaks, and they break silently as 404s on the new-issue page.
+#
+# The issue forms themselves use relative links and need no such edit.
+# =============================================================================
+
+# Blank issues stay enabled deliberately. Perch is in a soft beta with a small
+# number of testers; a question that does not fit one of the four forms is
+# still a question worth having, and a form that refuses to let someone speak
+# is a form that loses the report.
+blank_issues_enabled: true
+
+contact_links:
+  - name: What we want back from the beta, and how to redact before you send it
+    url: https://github.com/builtbyfood/perch/blob/main/FEEDBACK.md
+    about: >
+      Why a working run matters as much as a bug report, which form to use, and
+      which fields in the diagnostic output identify your estate.
+
+  - name: Collecting diagnostics — the three scripts
+    url: https://github.com/builtbyfood/perch/blob/main/docs/DIAGNOSTICS.md
+    about: >
+      What each script collects, where it writes, and what to do with the
+      output. Run the appliance script before filing almost anything.
+
+  - name: Known limitations — read before reporting
+    url: https://github.com/builtbyfood/perch/blob/main/docs/LIMITATIONS.md
+    about: >
+      No tenant filtering, host telemetry needs libvirt and OVS, and VMware is
+      handled as designed but unverified. Several common reports are answered
+      here.

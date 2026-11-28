@@ -8,7 +8,7 @@ Perch reports these in the interface as well as here.
 
 ## 0. Perch has been developed and verified against exactly ONE environment
 
-One Morpheus 9.0 appliance, one private cloud, four KVM hypervisors on Open vSwitch, a dozen or so servers and a handful of networks. **Everything Perch "knows" was learned there.**
+One Morpheus appliance (9.0, and 9.1.0 since November 2026), one private cloud, four KVM hypervisors on Open vSwitch, a dozen or so servers and a handful of networks. **Everything Perch "knows" was learned there.**
 
 **Every number in this documentation is a fact about that one estate, not a universal.** The thresholds, the default layer selections, the type-code mappings that pick icons, the fanout guards, the timeout budgets — each was chosen against one topology and each may be wrong for yours.
 
@@ -136,6 +136,50 @@ An ESXi cloud was stood up for exactly this verification. It hit an unrelated Mo
 So the honest claim is the one in the heading — **handled as designed, unverified against a real VMware estate** — and not that VMware works. The tests establish that the code does what the specification says. They establish nothing about whether the specification was right about your estate, and §0 of this document is the standing reason to doubt that.
 
 **If you are pointing Perch at VMware-managed Morpheus, you are the first to do it.** Whatever you see is the most valuable report this beta can receive — including it simply working. Use [`it-worked.yml`](../../../issues/new?template=it-worked.yml) if it drew something, or [`schema-difference.yml`](../../../issues/new?template=schema-difference.yml) if your cloud type code is not `esxi`, since the denylist above is keyed on exactly that string. See [Feedback](../FEEDBACK.md).
+
+---
+
+## Morpheus renders plugin tabs on page load, not on click
+
+**This is Morpheus behaviour, not Perch's.** Every plugin tab provider is
+rendered when a detail page loads, whether or not anyone clicks that tab — so
+without care, opening one server page runs a full topology collection for each
+tab nobody looked at.
+
+Perch caches tab graphs for `perchTabCacheSeconds` (default 120) so that **a page
+view costs a lookup rather than a collection**. The first view after expiry pays
+the full collection.
+
+The tab footer always shows when the data was **collected**, never when the page
+was drawn, so a cached graph is never presented as live.
+
+**Host telemetry dispatches to one host at a time, one command at a time.** With
+every host layer enabled Perch runs seven commands per hypervisor — `virsh`,
+two `ovs-appctl`, `multipath`, `iscsiadm`, `lldpctl` and `ip` — so a cold view of
+a scope containing N hypervisors costs roughly **N × 7 × 150 ms** of SSH on the
+reference hardware. That is paid once per `perchTabCacheSeconds`, not per page
+view, and only for the layers you enabled. Parallel dispatch is queued for after
+this release.
+
+**The flow and LLDP layers are live snapshots**, so the same page can show a
+different graph once the cache expires — a host's datapath and neighbour tables
+are read at that instant and genuinely differ minutes apart. That is the
+hypervisor's view changing, not Perch losing nodes. The report is never
+cached — it is run deliberately, and answering a Run with a two-minute-old graph
+would answer a different question from the one asked.
+
+---
+
+## A layer that cannot run here says so once, quietly
+
+Some layers are inapplicable on some surfaces — host telemetry on a Network tab
+is the standing example, and it is permanent rather than transient.
+
+**A layer that cannot run on a given tab says so once, muted; it is not a
+failure.** Where several layers are inapplicable for the same reason they share a
+single banner line naming all of them, rather than repeating one sentence five
+times. Amber is reserved for something being wrong, so that it still means
+something on the day it appears.
 
 ---
 

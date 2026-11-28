@@ -20,6 +20,7 @@
 !NOTICE
 !CHANGELOG.md
 !FEEDBACK.md
+!SECURITY.md
 !.gitignore
 
 # Issue forms. Each level must be un-ignored in turn: git will not re-include a

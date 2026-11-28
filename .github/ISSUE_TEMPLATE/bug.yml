@@ -1,0 +1,167 @@
+name: Bug report
+description: Perch drew something wrongly, or did not draw it
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you post — this repository is public
+
+        Perch's diagnostic output **describes your estate**: hostnames, IP
+        addresses, MAC addresses, VM names, network names and CIDRs, datastore
+        names, iSCSI portals and LUN identifiers.
+
+        The scripts already exclude every credential-bearing column, so there
+        are no secrets in the file — but everything else in it is real
+        infrastructure detail, and **a public issue tracker is public.**
+
+        **Open the file, read it, and redact before you attach it.**
+        [FEEDBACK.md](../blob/main/FEEDBACK.md#redacting-without-destroying-the-value)
+        shows how to redact so the file is still diagnosable afterwards.
+
+        If a problem can only be explained with detail you cannot post, say so
+        here and we will find another route.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw. A screenshot helps more than a description.
+      placeholder: |
+        The Storage Paths layer drew three of the four LUNs on kvm-02, and the
+        fourth appeared with no path edges at all.
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-expected
+    attributes:
+      label: What you expected instead
+      description: >
+        Worth stating separately even when it seems obvious — a good share of
+        reports turn out to be Perch drawing your estate correctly and the
+        estate not being what you thought.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which surface
+      description: >
+        The five surfaces share collectors but scope differently, and several
+        faults have appeared on exactly one of them.
+      options:
+        - Report (Operations → Reports → Perch)
+        - Instance tab
+        - Server tab
+        - Cluster tab
+        - Network tab
+        - More than one — say which below
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: layers
+    attributes:
+      label: Which layers were on
+      description: >
+        Tick everything that was enabled for the run, not only the layer that
+        misbehaved. Layers share a budget and a scope, so a fault in one is
+        often caused by another.
+      options:
+        - label: Core
+        - label: Routers
+        - label: Security Groups
+        - label: Kubernetes
+        - label: Compliance / Backup / Monitoring / Activity overlays
+        - label: Datastores
+        - label: Hardware Devices
+        - label: Storage Paths
+        - label: LLDP Neighbours
+        - label: Active Host Flows
+        - label: Tracked Connections
+        - label: Host Traffic Volume
+        - label: Contrail / Apstra / Historical Flows
+
+  - type: input
+    id: perch-version
+    attributes:
+      label: Perch version
+      description: >
+        From the release you uploaded, or the `[perch-init]` line in the
+        appliance log. If the browser console shows a different version in its
+        `[perch-asset]` line, give both — that difference is itself the answer
+        to a lot of reports.
+      placeholder: "0.3.86"
+    validations:
+      required: true
+
+  - type: input
+    id: morpheus-version
+    attributes:
+      label: Morpheus / VM Essentials version
+      description: From the page footer.
+      placeholder: "9.0.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: registration
+    attributes:
+      label: The registration line
+      description: |
+        One line from `/var/log/morpheus/morpheus-ui/current`, and it says
+        whether the plugin came up whole:
+
+        ```
+        grep 'perch-init' /var/log/morpheus/morpheus-ui/current | tail -1
+        ```
+
+        It reads `[perch-init] N/N surface(s) registered`. If the two numbers
+        differ, the missing surface is named on the same line — and that is
+        very often the whole fault.
+      render: text
+
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Appliance diagnostic
+      description: |
+        **The one attachment that matters.** Run a report first so there is
+        something in the log, then:
+
+        ```bash
+        chmod +x perch-diag-appliance.sh
+        sudo ./perch-diag-appliance.sh
+        # writes /tmp/perch-diag-appliance-<host>-<date>.txt
+        ```
+
+        Read-only. Drag the file into this box — **after reviewing it.**
+
+        If you are using host-telemetry layers, attach
+        `/tmp/perch-diag-host-*.txt` from each hypervisor too.
+      placeholder: Drag the .txt file here, or paste the relevant sections.
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console — for anything visual
+      description: |
+        A blank graph, bad centring or missing nodes is a browser-side
+        question. Open the console (F12) — **clear the filter box first, a
+        leftover filter silently hides Perch's own lines** — and run:
+
+        ```javascript
+        var g = JSON.parse(document.getElementById('perch-graph-data').dataset.graph);
+        var ids = new Set(g.nodes.map(n => n.id));
+        var bad = g.edges.filter(e => !ids.has(e.from) || !ids.has(e.to));
+        console.log('nodes', g.nodes.length, 'edges', g.edges.length, 'dangling', bad.length);
+        console.log(g.nodes.reduce((a,n) => (a[n.group]=(a[n.group]||0)+1, a), {}));
+        ```
+
+        **`dangling` must be 0.** Anything else is a real bug. Include the
+        `[perch-asset]` and `[perch] canvas at construction` lines as well.
+      render: text

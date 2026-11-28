@@ -203,4 +203,5 @@ echo "REVIEW IT BEFORE SENDING — it contains hostnames, IPs, MACs and the name
 echo "of your clouds, servers and networks."
 echo
 echo "Please also send the browser console output and your answers to section 5"
+
 echo "of docs/DIAGNOSTICS.md — the scripts cannot capture what looked wrong."

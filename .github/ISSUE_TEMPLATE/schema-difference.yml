@@ -1,0 +1,141 @@
+name: My schema or type codes differ
+description: Your Morpheus has different tables, columns or type codes than the one Perch was built against
+labels: ["schema-difference"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you post — this repository is public
+
+        The diagnostic sections below **describe your estate**. The type-code
+        and column listings are mostly structural, but the surrounding output
+        carries hostnames, IP addresses, MAC addresses, VM and network names.
+
+        The scripts already exclude every credential-bearing column, so there
+        are no secrets in the file — but everything else in it is real
+        infrastructure detail, and **a public issue tracker is public.**
+
+        **Open the file, read it, and redact before you attach it.**
+        [FEEDBACK.md](../blob/main/FEEDBACK.md#redacting-without-destroying-the-value)
+        shows how to redact so the file stays useful — and note that **type
+        codes are the one thing worth leaving verbatim**, since they are the
+        finding.
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## Why this is its own form
+
+        Perch reads the Morpheus database directly. Everything it knows about
+        which glyph a node gets, whether a machine is a host or a guest, and
+        which columns are safe to select was learned from **one** Morpheus 9.0
+        appliance with one private cloud on it.
+
+        A type code Perch has not seen does not fail — it falls back to a
+        generic glyph and a plain label. A column Perch expects and your
+        Morpheus lacks makes the layer report `degraded` with the column named.
+        Both are designed to be survivable, and both are **exactly the thing
+        this beta needs to collect.** Neither will ever be found by us; they
+        can only arrive from an estate that is not ours.
+
+        You do not need anything to be broken to file this. A list of type
+        codes that all happened to map correctly is still a data point, and a
+        welcome one.
+
+        Everything below comes out of one run of
+        `perch-diag-appliance.sh`. Paste the sections; no need to summarise.
+
+        ---
+
+  - type: textarea
+    id: type-codes
+    attributes:
+      label: Your type codes — §10e to §10h
+      description: |
+        Four sections of the appliance diagnostic, and the most important thing
+        on this form:
+
+        - **§10e** — cloud types (`compute_zone_type`)
+        - **§10f** — server types (`compute_server_type`)
+        - **§10g** — network types (`network_type`)
+        - **§10h** — router types (`network_router_type`)
+
+        These drive icon selection and the host-versus-VM classification.
+        Paste them verbatim — the exact code strings are what matter, and
+        renaming them is the one redaction that would destroy the report.
+        Paste them inside a code fence.
+    validations:
+      required: true
+
+  - type: textarea
+    id: guarded-columns
+    attributes:
+      label: Which tables and guarded columns exist — §10b and §10c
+      description: >
+        §10b lists the tables Perch depends on and whether each is present;
+        §10c does the same for the individual columns Perch guards before
+        selecting. An `ABSENT` row here is a direct explanation for a
+        `degraded` layer. Paste inside a code fence.
+    validations:
+      required: true
+
+  - type: textarea
+    id: schema-drift
+    attributes:
+      label: Anything §6 flagged as schema drift
+      description: >
+        §6 is the single most useful section in the whole diagnostic: tables
+        and columns Perch expected and your Morpheus does not have. If it is
+        empty, say "empty" — that is itself worth knowing, because it means
+        your schema matched a schema it was never tested against. Paste inside
+        a code fence.
+    validations:
+      required: true
+
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Did any of it come out visibly wrong?
+      description: >
+        A wrong glyph, a hypervisor drawn as a VM or the reverse, a node in the
+        wrong inventory table, a `degraded` banner naming a column. If nothing
+        looked wrong, say so — a divergent schema that rendered correctly
+        anyway is the outcome we are hoping for and cannot verify from here.
+      placeholder: |
+        Our compute_server_type codes are all vmware-prefixed. Hosts came out
+        with the generic glyph but were classified as hosts correctly.
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: What platform is this Morpheus managing?
+      description: >
+        So the type codes have something to attach to. If it is VMware, see
+        [Limitations §14](../blob/main/docs/LIMITATIONS.md) — the ESXi handling
+        is keyed on the cloud type code `esxi` exactly, and if yours is
+        different that is an immediately actionable finding.
+      placeholder: "VMware vCenter 8.0"
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Perch and Morpheus versions
+      placeholder: "Perch 0.3.86, Morpheus 9.0.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: The full appliance diagnostic
+      description: >
+        Optional if you pasted the sections above, but preferred — the sections
+        interact, and §5 in particular often explains why a column that exists
+        still was not read. Reviewed and redacted, as always.
+      placeholder: Drag the .txt file here.

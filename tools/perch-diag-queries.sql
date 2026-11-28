@@ -130,3 +130,21 @@ FROM account a LEFT JOIN compute_zone z ON z.account_id=a.id
 GROUP BY a.id, a.name ORDER BY clouds DESC;
 
 SELECT '=== queries complete ===' AS s;
+
+SELECT '=== N. Kubernetes cluster group types — drives cluster detection ===' AS s;
+SELECT gt.code, gt.name, COUNT(g.id) AS groups
+FROM compute_server_group g JOIN compute_server_group_type gt ON gt.id = g.type_id
+GROUP BY gt.code, gt.name ORDER BY groups DESC;
+
+SELECT '=== O. Security-group membership — the ref_type vocabulary ===' AS s;
+-- Perch maps ComputeServer, Instance and Container. Anything else is NAMED in
+-- the banner rather than dropped, and these two queries are what identifies it.
+SELECT ref_type, secondary_ref_type, COUNT(*) AS rows_
+FROM security_group_association
+GROUP BY ref_type, secondary_ref_type ORDER BY rows_ DESC;
+
+SELECT '=== P. Security-group attachment — networks and routers ===' AS s;
+SELECT COUNT(*) AS total,
+       SUM(CASE WHEN network_id        IS NOT NULL THEN 1 ELSE 0 END) AS to_networks,
+       SUM(CASE WHEN network_router_id IS NOT NULL THEN 1 ELSE 0 END) AS to_routers
+FROM security_group_location;

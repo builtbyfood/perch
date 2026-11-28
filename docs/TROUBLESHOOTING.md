@@ -20,7 +20,7 @@ Run the [appliance diagnostic](DIAGNOSTICS.md#1-appliance--run-this-first) befor
 | Host telemetry layers empty | Not KVM + OVS, or no same-host VM-to-VM traffic | Hypervisor script |
 | LLDP layer empty | `lldpd` not installed, or reading it without sudo | Hypervisor script §7b |
 | LLDP layer greyed out / not selectable | Two switches gate it, both off by default | Configuration → Host telemetry |
-| Host telemetry empty **on a Network tab only** | Structural — no hypervisor is ever in a network's scope | [Limitations §11](../LIMITATIONS.md) |
+| Host telemetry empty **on a Network tab only** | Structural — no hypervisor is ever in a network's scope | [Limitations §11](LIMITATIONS.md) |
 | Degraded banners appeared after an upgrade | They were always there; four tab surfaces never rendered them | Appliance §6 |
 | Compliance empty | No SCAP results stored | Appliance §10i, then the guest checks |
 | Report never finishes | Rarely Perch — check the Morpheus job queue | Appliance §9, and `SHOW FULL PROCESSLIST` |
@@ -100,7 +100,7 @@ Work through these in order:
 
 1. **Is the master switch on?** Plugin settings → Enable host telemetry. Off by default. LLDP needs a second switch of its own — see below.
 2. **On a tab?** Tab telemetry is a *separate* switch, also off by default. The tab states when it is off.
-   **On a Network tab it will always be empty**, no matter what is switched on — no hypervisor is ever in a network's scope. See [Limitations §11](../LIMITATIONS.md); use the report or a Cluster/Server tab.
+   **On a Network tab it will always be empty**, no matter what is switched on — no hypervisor is ever in a network's scope. See [Limitations §11](LIMITATIONS.md); use the report or a Cluster/Server tab.
 3. **Is the host KVM + Open vSwitch?** These layers cannot work otherwise. The hypervisor script detects this.
 4. **Can the agent escalate?** A host that cannot degrades with a named reason rather than failing — check whether the layer reports a specific host.
 5. **Is there any traffic to see?** An empty flow layer usually means no VM on that host talks to another VM on the same host.

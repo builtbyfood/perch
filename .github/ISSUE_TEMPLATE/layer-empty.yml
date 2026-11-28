@@ -1,0 +1,164 @@
+name: A layer rendered empty
+description: A layer drew nothing — usually not a bug, and there are three checks that say which
+labels: ["layer-empty"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you post — this repository is public
+
+        Perch's diagnostic output **describes your estate**: hostnames, IP
+        addresses, MAC addresses, VM names, network names and CIDRs, datastore
+        names, iSCSI portals and LUN identifiers.
+
+        The scripts already exclude every credential-bearing column, so there
+        are no secrets in the file — but everything else in it is real
+        infrastructure detail, and **a public issue tracker is public.**
+
+        **Open the file, read it, and redact before you attach it.**
+        [FEEDBACK.md](../blob/main/FEEDBACK.md#redacting-without-destroying-the-value)
+        shows how.
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## This is the commonest report, and usually not a bug
+
+        **An empty layer with zero rows behind it is correct.** Perch drawing
+        nothing where there is nothing to draw is the design working, not
+        failing — and there are three checks that tell the two apart in about
+        two minutes. Run them in this order; each one can end the question.
+
+        **1. What does the banner say?**
+
+        A layer that could not run *says so on screen*, with a reason. Perch is
+        deliberately loud about this. Read the banner above or beside the graph
+        before anything else — `degraded` names a schema column you do not
+        have, `not dispatched` names a structural cause, `not configured` means
+        credentials were never supplied. Any of those is your answer, and none
+        of them is an empty layer.
+
+        **2. What does §10i of the appliance diagnostic say?**
+
+        ```bash
+        chmod +x perch-diag-appliance.sh && sudo ./perch-diag-appliance.sh
+        # then read section 10i of /tmp/perch-diag-appliance-<host>-<date>.txt
+        ```
+
+        §10i is per-layer row counts, straight from your database. **Zero rows
+        means the layer is empty because your estate has none of that thing.**
+        That is Perch being right. Please do close the question there — you
+        have not wasted anyone's time, you have answered it faster than we
+        could have.
+
+        **3. Was the phase gated off?**
+
+        §5 of the same file gives every collector's status *and which gate
+        refused it* — the run option, a plugin setting, or a table your
+        Morpheus does not have. A layer switched off in settings renders empty
+        and is meant to.
+
+        **Two known-correct empties worth knowing before you file:**
+
+        - **Active Host Flows** is usually empty because no VM on that host
+          talks directly to another VM on the same host. That is a fact about
+          your traffic. Enable the external-flow option to see guest-to-gateway
+          traffic instead.
+        - **Every host-telemetry layer is permanently empty on a Network tab**,
+          structurally — see [Limitations §11](../blob/main/docs/LIMITATIONS.md).
+
+        Still unexplained after all three? Then it is worth a report, and the
+        three answers below are most of what is needed to settle it.
+
+        ---
+
+  - type: checkboxes
+    id: checks-run
+    attributes:
+      label: The three checks
+      options:
+        - label: I read the banner and it did not explain it
+          required: true
+        - label: I checked §10i and the row count is not zero
+          required: true
+        - label: I checked §5 and the phase was not gated off
+          required: true
+
+  - type: input
+    id: layer
+    attributes:
+      label: Which layer is empty
+      placeholder: "Storage Paths"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which surface
+      options:
+        - Report (Operations → Reports → Perch)
+        - Instance tab
+        - Server tab
+        - Cluster tab
+        - Network tab
+        - More than one — say which below
+    validations:
+      required: true
+
+  - type: textarea
+    id: banner
+    attributes:
+      label: What the banner said, word for word
+      description: >
+        Verbatim, please, including the status word. The reason text is
+        generated from what the collector actually did, so its exact wording
+        identifies the code path — a paraphrase does not. Paste it inside a
+        code fence so the whitespace survives.
+    validations:
+      required: true
+
+  - type: input
+    id: row-count
+    attributes:
+      label: The §10i row count for this layer
+      description: The number, and the row it appeared on.
+      placeholder: "storage_volume — 42 rows"
+    validations:
+      required: true
+
+  - type: input
+    id: gate-reason
+    attributes:
+      label: What §5 gave as this collector's status and reason
+      placeholder: "ok — dispatched to 4 host(s)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected to see there, and why
+      description: >
+        What in your estate makes you think there is data behind this layer?
+        This is the field that most often turns the report — it is where the
+        difference between your estate and the one Perch was built against
+        shows up.
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Appliance diagnostic
+      description: >
+        Attach the whole `/tmp/perch-diag-appliance-*.txt` — reviewed and
+        redacted. The three sections above are the ones you read, but the
+        answer is frequently in §6 (schema drift), which you have no reason to
+        have looked at. If host telemetry is involved, attach
+        `/tmp/perch-diag-host-*.txt` from each hypervisor as well.
+      placeholder: Drag the .txt file here.
+    validations:
+      required: true

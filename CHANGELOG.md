@@ -7,6 +7,47 @@ what changed for the person running it.
 
 ---
 
+## 0.3.105
+
+0.3.104 was built and tested but never published. Its fix for stale scripts is included here, completed: in 0.3.104 it reached only the server tab and the report. The instance, network and cluster tabs requested their files with an empty release (`perch.js?v=`), a URL that would never change.
+
+### Fixed
+
+- **A returning browser could run the previous release's scripts.** Perch requested its scripts and stylesheets at the same URLs in every release, and Morpheus lets browsers cache plugin assets for a year. After upgrading, a browser that had loaded Perch before kept running the old files until it was hard-refreshed. On 0.3.103 that showed up as the server tab's *Refresh* leaking the previous graph, because the old script did not have what *Refresh* needs.
+
+  Every asset URL now carries the release (`perch.js?v=0.3.105`), on the report and on all four tabs. **Upgrading from 0.3.102 or earlier needs no hard refresh from this release on.** The `[perch-asset] … build 0.3.105` console lines still confirm which build is running.
+
+- **The server tab's *Refresh* no longer leaves a watcher running on the graph it replaced.** About 30 seconds after each *Refresh*, the browser console said `deferred frame NOT taken … The tab was never opened`, which was false. The old graph's resize handling kept watching an element no longer on the page. *Refresh* now stops it along with the graph.
+
+### Changed
+
+- If the server tab's *Refresh* finds that the graph was drawn by an older script, it says so once in the browser console (`[perch] Refresh: … perch-instance-tab.js is a stale copy`) instead of failing silently.
+
+---
+
+## 0.3.103
+
+### Changed
+
+- **The server tab loads after the page, not with it.** Morpheus builds every tab while it builds a detail page, opened or not, so the server tab's topology used to be collected on every host and VM page view. The page now carries a small placeholder, and the graph is fetched when the tab is first visible, with a running timer, then "Loaded in N.N s". An unopened server tab now costs the page nothing.
+
+  **The instance, network and cluster tabs still collect during page load in this release.** They will follow the server tab in later releases.
+
+- A **Refresh** button on the server tab fetches a freshly collected graph instead of the cached one. If loading fails, the tab says why and offers **Retry**.
+
+### Added
+
+- **New setting: *When the Server topology tab loads*** (`tabLoadMode`). `onOpen` (default) fetches the graph when the tab is first opened; `manual` waits for its **Load** button. Each user can also tick **Don't auto-load this tab** to force `manual` for themselves, in that browser. Neither this setting nor *Topology tab on detail pages* affects the report.
+
+- **A plugin route, `/plugin/perch/tab`, which returns topology.** It is how the server tab fetches its graph. It reads the database like every Perch surface, with no tenant evaluation. It is gated by the role permission `admin-cm` / `Full` and by a lookup of the requested server as the calling user. See [SECURITY.md](SECURITY.md#http-routes--two-and-one-returns-topology).
+
+### Known limitations
+
+- **Non-admin users see the server tab's placeholder and then an error**, not the graph, because the route requires `admin-cm` / `Full`. That is stricter than the permission that opens a detail page. It is deliberate until the right narrower permission has been confirmed on an appliance.
+- **The server tab needs Morpheus 9.1.** Plugin routes have been seen answering on 9.1.0 and were never seen answering on 9.0. On 9.0.x the server tab is expected to show its placeholder and then fail to load. The report and the other three tabs are unaffected. See [INSTALL.md](docs/INSTALL.md).
+
+---
+
 ## 0.3.102
 
 ### Fixed
@@ -202,7 +243,7 @@ So an upgrade that surfaces a `degraded` layer has told you something that was a
 
 ### Added
 
-- **LLDP neighbours** — a new layer showing switches and neighbours seen on the wire, including hypervisor ports that carry no network attachment and are therefore invisible to every other layer. Requires the `lldpd` package on each hypervisor; `scripts/perch-lldp-setup.sh` installs and configures it. Off by default, behind its own switch.
+- **LLDP neighbours** — a new layer showing switches and neighbours seen on the wire, including hypervisor ports that carry no network attachment and are therefore invisible to every other layer. Requires the `lldpd` package on each hypervisor; `tools/perch-lldp-setup.sh` installs and configures it. Off by default, behind its own switch.
 - **Observed passthrough** — an optional extension to the hardware-devices layer that reads the hypervisor directly and draws passthrough Morpheus has not recorded, in a distinct edge style, as a finding rather than a correction. Off by default and gated twice, so the devices layer stays entirely database-derived unless you ask otherwise.
 - **Search exclusion** — prefix any term with `-` to exclude it: `-group:vm`, `group:vm -compliance:pass`, `-web01`.
 - **`lldp:` and `switchport:` filters**, so you can select neighbours by advertised capability or find every link on a labelled switch port.
@@ -223,11 +264,11 @@ So an upgrade that surfaces a `degraded` layer has told you something that was a
 - **Search and the layer controls no longer fight over visibility.** Typing a query could un-hide nodes the layer or endpoint-class controls had hidden, and toggling a layer afterwards could wipe the search. Filtering is now decided in one place, from every control at once.
 - **The activity overlay's container query**, failing on every render since the guard around it was added (see above).
 - **Edge labels on edges added after the graph first drew** are no longer blanked.
-- Host telemetry on a **Network tab** now says why it collected nothing, instead of rendering an empty layer indistinguishable from "no data exists" — see [Limitations](LIMITATIONS.md).
+- Host telemetry on a **Network tab** now says why it collected nothing, instead of rendering an empty layer indistinguishable from "no data exists" — see [Limitations](docs/LIMITATIONS.md).
 
 ### Known limitations worth re-reading
 
-[docs/LIMITATIONS.md](LIMITATIONS.md) is current as of this release, and two entries are new: host telemetry **cannot reach hosts from a Network tab** at all, and **six telemetry phases now share one 45-second budget**.
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md) is current as of this release, and two entries are new: host telemetry **cannot reach hosts from a Network tab** at all, and **six telemetry phases now share one 45-second budget**.
 
 ---
 
@@ -297,7 +338,7 @@ topology graph, on five surfaces, from data Morpheus already holds.
 
 ### Known limitations
 
-Read [docs/LIMITATIONS.md](LIMITATIONS.md) before deploying. In short:
+Read [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before deploying. In short:
 **Perch does not filter by tenant**, it is read-only, host telemetry requires
 libvirt and Open vSwitch, and it has been verified against a single small
 KVM / Open vSwitch environment.

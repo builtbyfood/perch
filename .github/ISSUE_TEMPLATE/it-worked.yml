@@ -1,0 +1,199 @@
+name: It worked — here are my numbers
+description: Perch drew your estate. This is the most valuable report this beta can receive.
+labels: ["it-worked"]
+title: "It worked: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Before you post — this repository is public
+
+        The answers below **describe your estate**: hypervisor type, scale,
+        tenancy, and whatever you paste in. If you attach a diagnostic file it
+        also carries hostnames, IP addresses, MAC addresses, VM and network
+        names.
+
+        The scripts already exclude every credential-bearing column, so there
+        are no secrets in the file — but everything else in it is real
+        infrastructure detail, and **a public issue tracker is public.**
+
+        **Review before you post**, and see
+        [FEEDBACK.md](../blob/main/FEEDBACK.md#redacting-without-destroying-the-value)
+        for how to redact so the numbers survive.
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## Why this form exists, and why it is not an afterthought
+
+        **Perch has been developed and verified against exactly one
+        environment.** One Morpheus 9.0 appliance, one private cloud, four
+        KVM/MVM hypervisors on Open vSwitch, eleven servers, five networks.
+        Every threshold, every default layer selection, every type-code mapping
+        that picks a glyph, every fanout guard and timeout budget was chosen
+        against that one topology.
+
+        Which means **a working run on a second estate is worth as much as a
+        bug report, and is rarer.** A bug tells us one thing is broken. A
+        success with numbers attached tells us which of the hundred numbers in
+        this plugin were guesses that happened to generalise — and that is the
+        entire question the beta exists to answer.
+
+        Nobody files an issue when software works. That is exactly why this
+        form is here, and why filling it in is not a courtesy.
+
+        The five questions below are the ones the diagnostic scripts
+        **cannot** answer. A one-line answer to each is worth more than a
+        megabyte of log output.
+
+        ---
+
+  - type: input
+    id: hypervisor-type
+    attributes:
+      label: 1. Hypervisor / cloud type
+      description: >
+        VMware, Nutanix, Hyper-V, KVM, MVM, AWS, Azure, GCP, mixed? Perch is
+        verified only on Morpheus MVM (KVM) with Open vSwitch. **If you are on
+        VMware, say so prominently** — ESXi is handled as designed and has
+        never been observed against a live estate
+        ([Limitations §14](../blob/main/docs/LIMITATIONS.md)), so you are the
+        first.
+      placeholder: "VMware vCenter 8.0, ESXi hosts"
+    validations:
+      required: true
+
+  - type: textarea
+    id: scale
+    attributes:
+      label: 2. Scale — servers, networks, clouds
+      description: >
+        Rough counts are fine. Verified at 11 servers / 5 networks / 1 cloud.
+        Layout defaults and fanout guards are tuned to small numbers, so a
+        hundred-node graph that renders well is a genuine finding — and one
+        that renders badly is a more useful one. If you noticed the report or a
+        tab getting slow, say roughly how slow.
+      placeholder: |
+        ~140 servers, 22 networks, 3 clouds. Report took about 25 seconds.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: multi-tenant
+    attributes:
+      label: 3. Multi-tenant?
+      description: >
+        **Perch does not filter by tenant.** It reads the Morpheus database
+        directly, bypassing Morpheus RBAC, so any user who can open a surface
+        sees the whole estate that surface returns. `getMasterOnly()` is the
+        only control. If you run sub-tenants we would like to know how you
+        handled that.
+      options:
+        - "No — single tenant"
+        - "Yes — sub-tenants, restricted to master via getMasterOnly()"
+        - "Yes — sub-tenants, and Perch was exposed to them"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: textarea
+    id: empty-layers
+    attributes:
+      label: 4. Which layers were empty — and did you expect data there?
+      description: >
+        Both halves matter. An empty layer you expected to be empty confirms a
+        gate is working; an empty layer you expected data in is a lead. Please
+        say which, layer by layer, rather than just listing the empty ones.
+      placeholder: |
+        Datastores — empty, and expected, we do not use shared storage.
+        Hardware Devices — empty, and I did NOT expect that, we have GPUs in
+        two hosts.
+        LLDP — empty, lldpd is not installed, so that is correct.
+    validations:
+      required: true
+
+  - type: textarea
+    id: silent-wrongness
+    attributes:
+      label: 5. Anything that looked wrong but did not error
+      description: >
+        **The most valuable field on this form.** A wrong count, an odd glyph,
+        a node in the wrong inventory table, an edge that should not be there,
+        a host classified as a VM. Silent wrongness is the hardest class to
+        catch from logs — nothing reports it, because from the code's point of
+        view nothing went wrong — and it is the class most likely to exist on
+        an estate that is not the one Perch was built against.
+      placeholder: |
+        Our storage nodes came out with the generic server glyph rather than
+        anything storage-shaped. Nothing errored, the count was right.
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ### And two questions that are not about correctness
+
+  - type: textarea
+    id: would-you-use-it
+    attributes:
+      label: Would you use this?
+      description: >
+        Honestly. "It is a nice picture but I would not open it twice" is a
+        useful answer and will not offend anyone. If you would use it, what
+        for — and which surface would you actually live on?
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-next
+    attributes:
+      label: What would you want next?
+      description: >
+        The thing you went looking for and could not find, the layer that is
+        missing, the export that does not exist. This is where the roadmap
+        comes from, and right now it comes from one estate's opinion.
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Appliance diagnostic (optional, but the numbers are the point)
+      description: |
+        Not required — the five answers above are the substance, and a report
+        with no attachment is still very welcome.
+
+        But if you can attach it, this is where the generalisation question
+        actually gets settled: §6 shows schema drift, §10b/10c show which
+        guarded columns your Morpheus has, and §10e–10h show your cloud,
+        server, network and router **type codes** — the values that drive every
+        icon and the host-versus-VM classification.
+
+        ```bash
+        chmod +x perch-diag-appliance.sh && sudo ./perch-diag-appliance.sh
+        # writes /tmp/perch-diag-appliance-<host>-<date>.txt
+        ```
+
+        Read-only, and it selects no credential-bearing column. **Review it
+        before attaching.**
+      placeholder: Drag the .txt file here, or paste just §10e–10h if you prefer.
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: A screenshot, if you are willing
+      description: >
+        Entirely optional and we understand if not — a topology graph is by
+        definition a picture of your infrastructure. Cropped or partly redacted
+        is fine; even the shape of a large graph tells us whether the layout
+        defaults hold up.

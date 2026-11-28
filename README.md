@@ -68,21 +68,22 @@ cluster and network detail pages, each scoped to what that object touches.
 ## Does it work on my stack?
 
 **The database layers should work on any Morpheus 9.0.1+.** They read tables
-Morpheus itself populates.
+Morpheus itself populates. The server tab needs 9.1 from Perch 0.3.103 on, because
+it loads through a plugin route; see [INSTALL.md](docs/INSTALL.md).
 
 **The host-telemetry layers need libvirt and Open vSwitch.** On VMware, Nutanix,
 Hyper-V or Linux-bridge KVM they cannot work as built — and Perch says so
 explicitly rather than rendering an empty layer.
 
-**Verified against exactly one environment:** one Morpheus 9.0 appliance, one
-private cloud, four KVM/MVM hypervisors on Open vSwitch, roughly a dozen servers
+**Verified against exactly one environment:** one Morpheus appliance (9.0, and
+9.1.0 since November 2026), one private cloud, four KVM/MVM hypervisors on Open vSwitch, roughly a dozen servers
 and a handful of networks.
 
 That is the honest scope. Every threshold, every default, every type-code mapping
 that picks an icon was chosen by looking at that estate. **When something looks
 wrong on yours, the first question is usually "is this a fault, or is my estate
 simply not the one this was tuned against?"** — see
-[LIMITATIONS.md](LIMITATIONS.md) and [docs/SCHEMA.md](docs/SCHEMA.md).
+[LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/SCHEMA.md](docs/SCHEMA.md).
 
 A second cloud type — a standalone VMware ESXi host — has been handled as
 designed but **not yet verified against a live ESXi cloud.**
@@ -99,7 +100,7 @@ sha256sum -c perch-morpheus-plugin-<version>.jar.sha256
 appliance restart, no service to bounce.
 
 Full instructions, plugin settings, sudoers and `lldpd` setup:
-**[INSTALL.md](INSTALL.md)**.
+**[INSTALL.md](docs/INSTALL.md)**.
 
 <!-- SCREENSHOT install-upload.png: Administration > Integrations > Plugins with Perch listed and enabled, version visible -->
 ![Installing](docs/images/install-upload.png)
@@ -144,8 +145,8 @@ your infrastructure.
 
 | | |
 |---|---|
-| [INSTALL.md](INSTALL.md) | Install, settings, privileges, `lldpd`, SCAP |
-| [LIMITATIONS.md](LIMITATIONS.md) | What it cannot do, and why |
+| [INSTALL.md](docs/INSTALL.md) | Install, settings, privileges, `lldpd`, SCAP |
+| [LIMITATIONS.md](docs/LIMITATIONS.md) | What it cannot do, and why |
 | [SECURITY.md](SECURITY.md) | Tenancy, what is never read, reporting a vulnerability |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works and what it costs |
 | [docs/SCHEMA.md](docs/SCHEMA.md) | What it reads — for filing schema-difference issues |
