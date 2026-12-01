@@ -29,8 +29,9 @@ body:
         ## Why this form exists, and why it is not an afterthought
 
         **Perch has been developed and verified against exactly one
-        environment.** One Morpheus 9.0 appliance, one private cloud, four
-        KVM/MVM hypervisors on Open vSwitch, eleven servers, five networks.
+        environment.** One Morpheus appliance, one private cloud, four KVM
+        hypervisors, eleven servers, five networks: on Open vSwitch under
+        Morpheus 9.0, and on Linux bridges (HVM 2.0) under 9.1.0.
         Every threshold, every default layer selection, every type-code mapping
         that picks a glyph, every fanout guard and timeout budget was chosen
         against that one topology.
@@ -56,9 +57,10 @@ body:
       label: 1. Hypervisor / cloud type
       description: >
         VMware, Nutanix, Hyper-V, KVM, MVM, AWS, Azure, GCP, mixed? Perch is
-        verified only on Morpheus MVM (KVM) with Open vSwitch. **If you are on
-        VMware, say so prominently** — ESXi is handled as designed and has
-        never been observed against a live estate
+        verified only on one KVM estate (Open vSwitch on 9.0, Linux bridges on
+        9.1.0). **If you are on VMware, say so prominently**: apart from
+        skipping a vCenter host, VMware has never been observed against a
+        live estate
         ([Limitations §14](../blob/main/docs/LIMITATIONS.md)), so you are the
         first.
       placeholder: "VMware vCenter 8.0, ESXi hosts"

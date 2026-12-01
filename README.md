@@ -71,13 +71,18 @@ cluster and network detail pages, each scoped to what that object touches.
 Morpheus itself populates. The server tab needs 9.1 from Perch 0.3.103 on, because
 it loads through a plugin route; see [INSTALL.md](docs/INSTALL.md).
 
-**The host-telemetry layers need libvirt and Open vSwitch.** On VMware, Nutanix,
-Hyper-V or Linux-bridge KVM they cannot work as built — and Perch says so
-explicitly rather than rendering an empty layer.
+**The host-telemetry layers need a KVM host with libvirt, and two of them also need
+Open vSwitch.** Active Host Flows and Tracked Connections read the OVS datapath, so
+on a host that bridges with Linux bridges they report `unsupported` and name the
+host; the other host layers still work there. On VMware, Nutanix or Hyper-V none
+of them can work as built. Either way Perch says so rather than rendering an
+empty layer.
 
-**Verified against exactly one environment:** one Morpheus appliance (9.0, and
-9.1.0 since November 2026), one private cloud, four KVM/MVM hypervisors on Open vSwitch, roughly a dozen servers
-and a handful of networks.
+**Verified against exactly one environment:** one Morpheus appliance, one private cloud, four KVM hypervisors, roughly a dozen servers
+and a handful of networks. On Morpheus 9.0 those hosts bridged guests with Open vSwitch. Since
+November 2026 the appliance runs 9.1.0 and the hosts run HVM 2.0, which bridges guests with
+Linux bridges, so **Active Host Flows and Tracked Connections were last verified on 9.0**.
+The same estate now also has a vCenter cloud with one ESXi host.
 
 That is the honest scope. Every threshold, every default, every type-code mapping
 that picks an icon was chosen by looking at that estate. **When something looks
@@ -85,8 +90,10 @@ wrong on yours, the first question is usually "is this a fault, or is my estate
 simply not the one this was tuned against?"** — see
 [LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/SCHEMA.md](docs/SCHEMA.md).
 
-A second cloud type — a standalone VMware ESXi host — has been handled as
-designed but **not yet verified against a live ESXi cloud.**
+VMware is handled as designed and only partly verified: on that vCenter cloud,
+host telemetry has been seen to leave the ESXi host alone and report the KVM
+hosts normally (from 0.3.107). Nothing else about VMware has been observed on a
+live estate; see [LIMITATIONS.md §14](docs/LIMITATIONS.md).
 
 ---
 

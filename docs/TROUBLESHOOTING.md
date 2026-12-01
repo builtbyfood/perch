@@ -101,7 +101,7 @@ Work through these in order:
 1. **Is the master switch on?** Plugin settings → Enable host telemetry. Off by default. LLDP needs a second switch of its own — see below.
 2. **On a tab?** Tab telemetry is a *separate* switch, also off by default. The tab states when it is off.
    **On a Network tab it will always be empty**, no matter what is switched on — no hypervisor is ever in a network's scope. See [Limitations §11](LIMITATIONS.md); use the report or a Cluster/Server tab.
-3. **Is the host KVM + Open vSwitch?** These layers cannot work otherwise. The hypervisor script detects this.
+3. **Is the host KVM with libvirt?** These layers cannot work otherwise. Active Host Flows and Tracked Connections also need Open vSwitch; on a Linux-bridge host they say `unsupported` and name it. The hypervisor script detects both.
 4. **Can the agent escalate?** A host that cannot degrades with a named reason rather than failing — check whether the layer reports a specific host.
 5. **Is there any traffic to see?** An empty flow layer usually means no VM on that host talks to another VM on the same host.
 

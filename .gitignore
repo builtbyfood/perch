@@ -22,6 +22,7 @@
 !FEEDBACK.md
 !SECURITY.md
 !.gitignore
+!.gitattributes
 
 # Issue forms. Each level must be un-ignored in turn: git will not re-include a
 # file whose parent directory is still excluded, so dropping any one of these

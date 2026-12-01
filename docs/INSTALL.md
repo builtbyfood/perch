@@ -9,7 +9,7 @@
 | Permissions to view the report | `Operations: Reports` |
 | Permissions to view the tabs | `Provisioning: Instances`, `Infrastructure: Hosts` |
 | Permission to load the **server** tab's graph | the role permission with code `admin-cm`, at `Full` — see below |
-| Host telemetry *(optional)* | Morpheus agent on each hypervisor, plus libvirt and Open vSwitch |
+| Host telemetry *(optional)* | Morpheus agent on each KVM hypervisor, plus libvirt; Open vSwitch for the two flow layers |
 
 Perch declares a minimum appliance version of 9.0.1 and Morpheus enforces it at upload. Earlier versions are not supported — not as a policy, but because the plugin has never been run on one.
 
@@ -85,7 +85,7 @@ Six layers read from the hypervisors themselves rather than the database:
 | LLDP Neighbours | `lldpctl -f keyvalue`, `ip -br link` |
 | Observed passthrough *(devices extension)* | `virsh nodedev-dumpxml`, `virsh dumpxml` |
 
-All are read-only, and all require **libvirt and Open vSwitch** on the host — on VMware, Nutanix, Hyper-V or Linux-bridge KVM they cannot work, and Perch says so rather than rendering empty.
+All are read-only and need a KVM host with **libvirt**. Active Host Flows and Tracked Connections also need **Open vSwitch**: on a host that bridges with Linux bridges (HVM 2.0, for one) they report `unsupported` and name the host. On VMware, Nutanix or Hyper-V none of them can work. Either way Perch says so rather than rendering empty.
 
 **LLDP needs one thing more: the `lldpd` package.** See [LLDP prerequisite](#lldp-prerequisite) below.
 

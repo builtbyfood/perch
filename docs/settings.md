@@ -2,8 +2,8 @@
 
 **Administration → Integrations → Plugins → Perch → Edit.**
 
-Every setting below is read from the plugin's own definitions, so this page and
-the dialog cannot drift apart. Settings are **global** and take effect on the
+Every setting below was taken from the plugin's own definitions. If this page and
+the dialog ever disagree, the dialog's help text is the authority. Settings are **global** and take effect on the
 next page load — Perch never caches them per user or per surface.
 
 A blank default means the feature is inactive until a value is supplied.
@@ -14,6 +14,15 @@ A blank default means the feature is inactive until a value is supplied.
 |---|---|---|---|
 | **Fit Minimum Scale** | `0.12` | Text | A fit that frames a far outlier shrinks the interesting nodes to a speck. |
 | **Scope Tier** | `linked` | Select | How much of the estate a scoped topology COLLECTS. off = the focus server, its parent/children, its networks, routers, cloud and devices. linked (default) = plus peers with an observed link — a live datapath flow (live datapath flows) or a historical flow (historical flows); a shared subnet is not a link. network =… |
+
+## Detail-page tabs
+
+| Setting | Default | Type | What it does |
+|---|---|---|---|
+| **Topology tab on detail pages** (`perchTabsMode`) | `on` | Select | `on`: normal. `off`: the tab still appears and says it is switched off; Perch collects nothing on detail pages. `hidden`: the tab does not appear. The report is unaffected in every mode. |
+| **When the Server topology tab loads** (`tabLoadMode`) | `onOpen` | Select | `onOpen`: the detail page carries only a small placeholder, and the graph is fetched the first time the tab is opened. `manual`: nothing is fetched until the tab's **Load** button is pressed. Each user can also force `manual` for themselves, in that browser, with the tab's **Don't auto-load this tab** checkbox. Applies to the Server tab only. The report is unaffected. |
+| **Settings cache lifetime (seconds)** (`perchSettingsCacheSeconds`) | `30` | Number | How long Perch reuses one read of its settings. Morpheus does not tell plugins when settings are saved, so this is how long a change to the two settings above takes to reach a detail page. `0` reads them on every page view. |
+| **Tab graph cache lifetime (seconds)** (`perchTabCacheSeconds`) | `120` | Number | How long a collected tab graph is reused. The tab footer shows when the data was collected. `0` disables the cache. The report is never cached. |
 
 ## Host telemetry
 

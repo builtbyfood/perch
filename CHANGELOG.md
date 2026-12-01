@@ -7,6 +7,37 @@ what changed for the person running it.
 
 ---
 
+## 0.3.107
+
+0.3.106 was built and tested but never published. Its changes are included here.
+
+### Fixed
+
+- **A report could lose most of its host layers to one VMware host.** Hosts in a vCenter cloud (zone type `vmware`) were treated as reachable Linux hypervisors. Every host phase spent a full timeout on each such host, and in a report the budget could run out before the KVM hosts were reached: Host Traffic Volume, Tracked Connections, Storage Paths and LLDP all came back degraded. vCenter clouds are now skipped like standalone ESXi clouds, with no budget spent, and so is any host whose own platform is `esxi` or whose server type is `vmwareHypervisor`. The run's note names each skipped host. Affected: every release up to 0.3.105. See [LIMITATIONS.md §14](docs/LIMITATIONS.md).
+
+- **Active Host Flows and Tracked Connections blamed sudo or a missing command on hosts that bridge with Linux bridges.** On such hosts (HVM 2.0 is one) Open vSwitch can be running with no datapath, so there is nothing to read. That is now established with one cheap check per host, and the layers report `unsupported`, name the host and its Linux bridge count, and say nothing about installing or sudo. A host where the command is genuinely missing is now told so. On a mixed estate, hosts with OVS report exactly as before.
+
+- **The server tab showed `?` in place of dashes, arrows and other non-ASCII characters** in its text, for example "Filter ? try:". The tab's data is now sent so that no character can be lost on the way, whatever character set Morpheus uses for the response.
+
+- **The search's "N shown" counted nodes a layer or the tier had hidden**, so it could say "17 shown" with 14 on screen. It now counts only what is visible, and it updates when a layer, the tier or an endpoint class is changed while a search is active.
+
+- **Toggling a layer or the tier now reframes the graph,** as it was meant to from 0.3.31. A browser passes an event to a control's handler, and the handler took it as "this is the first load", so the reframe never ran. Once you pan or zoom, a toggle leaves the view where you put it.
+
+- **A refused fullscreen request no longer leaves an uncaught error** in the browser console. *Expand* now logs one `[perch-resize]` line saying the browser refused it and that the drag handle still resizes the graph.
+
+### Changed
+
+- **A host that fails to answer is not contacted again in the same run.** Later phases name it, with the first failure, instead of each spending another full timeout on it. One unreachable host now costs one timeout per run rather than one per phase.
+
+### Documentation
+
+- The verified environment is corrected. Since November 2026 it is Morpheus 9.1.0 on HVM 2.0 hosts, which bridge with Linux bridges, not Open vSwitch. Active Host Flows and Tracked Connections were last verified on Morpheus 9.0. See [LIMITATIONS.md §0](docs/LIMITATIONS.md).
+- [LIMITATIONS.md §14](docs/LIMITATIONS.md) said an ESXi cloud is skipped with no budget spent. For vCenter-managed hosts that was false through 0.3.105; the section now says which versions do what.
+- [settings.md](docs/settings.md) now lists the detail-page tab settings, including *When the Server topology tab loads* (`tabLoadMode`).
+- This repository's layout is `docs/` (INSTALL, LIMITATIONS, layers, settings and the rest) and `tools/`. The 0.3.90 entry below describes a different layout, which this repository does not use.
+
+---
+
 ## 0.3.105
 
 0.3.104 was built and tested but never published. Its fix for stale scripts is included here, completed: in 0.3.104 it reached only the server tab and the report. The instance, network and cluster tabs requested their files with an empty release (`perch.js?v=`), a URL that would never change.

@@ -8,7 +8,7 @@ Perch reports these in the interface as well as here.
 
 ## 0. Perch has been developed and verified against exactly ONE environment
 
-One Morpheus appliance (9.0, and 9.1.0 since November 2026), one private cloud, four KVM hypervisors on Open vSwitch, a dozen or so servers and a handful of networks. **Everything Perch "knows" was learned there.**
+One Morpheus appliance, one private cloud, four KVM hypervisors, a dozen or so servers and a handful of networks. On Morpheus 9.0 those hosts bridged guests with Open vSwitch. Since November 2026 the appliance runs 9.1.0 and the hosts run HVM 2.0, which bridges guests with Linux bridges, so **Active Host Flows and Tracked Connections were last verified on 9.0**. The estate now also has a vCenter cloud with one ESXi host. **Everything Perch "knows" was learned there.**
 
 **Every number in this documentation is a fact about that one estate, not a universal.** The thresholds, the default layer selections, the type-code mappings that pick icons, the fanout guards, the timeout budgets — each was chosen against one topology and each may be wrong for yours.
 
@@ -38,11 +38,13 @@ Following from §0, three consequences worth expecting:
 - **Scale is untested.** Layout defaults and fanout guards were tuned for tens of nodes, not hundreds. A large estate may need different thresholds, and not all of them are adjustable.
 - **Non-KVM stacks are unverified.** The database-derived layers should work anywhere Morpheus does; host telemetry cannot (see §3). VMware specifically is now *handled* but still unobserved — see §14, which is the most important thing on this page if you run ESXi.
 
-## 3. Host telemetry requires libvirt and Open vSwitch
+## 3. Host telemetry requires libvirt, and two layers require Open vSwitch
 
 The host-telemetry layers run `virsh`, `ovs-appctl`, `multipath`, `iscsiadm`, `lldpctl` and `ip` on the hypervisor.
 
-On **VMware, Nutanix, Hyper-V, or KVM using Linux bridges instead of OVS**, these layers cannot work as built. Perch detects this and says so; it does not render an empty graph and leave you guessing.
+On **VMware, Nutanix or Hyper-V**, these layers cannot work as built. Perch detects this and says so; it does not render an empty graph and leave you guessing.
+
+On **KVM with Linux bridges instead of OVS** (HVM 2.0 is one), Active Host Flows and Tracked Connections have no datapath to read. From 0.3.107 they report `unsupported`, name each such host and its Linux bridge count, and do not suggest installing anything or checking sudo. Up to 0.3.105 they reported `degraded` and blamed a missing command or a narrowed sudo grant, which was not the cause. The other host layers work on these hosts. Reading flows from Linux bridges would need a different source and is not built.
 
 **LLDP needs more than that.** It requires the `lldpd` package, which Morpheus does not install on any stack — see the README's LLDP section and `tools/perch-lldp-setup.sh`. A host without it reports the package as missing rather than reporting no neighbours, because those are opposite instructions.
 
@@ -106,6 +108,8 @@ The per-host timeout (10s) and the total wall-clock budget (45s) are **totals ac
 
 With all six enabled on a multi-host estate the later phases can be starved by the earlier ones. When that happens Perch degrades and **names the hosts it never reached**, so a short layer is distinguishable from an empty one — but the arithmetic is worth knowing before enabling everything at once. Raise the budget, or enable fewer layers per run.
 
+From 0.3.107, a host that fails to answer is not contacted again in the same run. Later phases name it, with its first failure, instead of each spending another full timeout on it. So one unreachable host costs one timeout per run, not one per phase.
+
 ## 13. Morpheus does not record all passthrough
 
 Morpheus tracks PCI passthrough well. **USB passthrough it may not record at all** — a device can be genuinely passed through to a guest by the hypervisor while the database still shows it attached to the host with no assignment.
@@ -114,28 +118,32 @@ Perch reads the database, so by default it shows what the database says. The opt
 
 The extension is off by default and gated twice, so the devices layer remains entirely database-derived unless you ask for otherwise.
 
-## 14. VMware / ESXi is handled as designed, and unverified against a real estate
+## 14. VMware / ESXi is handled as designed, and only partly verified
 
-*Applies from **0.3.87**. On **0.3.86** — the build in [Releases](../../../releases) as this is written — none of the behaviour below exists: an ESXi cloud burns the host-telemetry budget attempting SSH to machines that cannot answer, and then advises you to raise that budget. That advice is wrong in the harmful direction, and following it makes the report slower and changes nothing.*
+*Which versions this applies to:*
 
-**The status, plainly: handled as designed, unverified against a real VMware estate.**
+- ***0.3.86 and earlier:*** *none of the behaviour below exists. Every ESXi host is dispatched to: each one burns the host-telemetry budget on SSH that cannot be answered, and the report then advises you to raise that budget. That advice is wrong in the harmful direction; following it makes the report slower and changes nothing.*
+- ***0.3.87 to 0.3.105:*** *standalone ESXi clouds (zone type `esxi`) are skipped as described below. **Hosts in a vCenter cloud (zone type `vmware`) are not**: they are dispatched to in every phase, each costs a full per-host timeout per phase, and in a report they can use up the budget before the KVM hosts are reached. Earlier versions of this page said an ESXi cloud is skipped with no budget spent; for vCenter-managed hosts that was false.*
+- ***0.3.107 and later:*** *vCenter clouds are skipped too, and so is any host whose own platform is `esxi` or whose server type is `vmwareHypervisor`, whatever its cloud's type.*
+
+**The status, plainly: handled as designed, and only partly verified.** On the one estate in §0, running 0.3.107 on Morpheus 9.1.0, a report has been seen to skip the vCenter cloud's ESXi host and report the four KVM hosts normally. Nothing else in this section has been observed on a live VMware estate.
 
 `esxiHypervisor` contains the substring `hypervisor`, so Perch's hypervisor resolution matched ESXi hosts and dispatched to them. 0.3.87 changes what happens when host telemetry meets a cloud whose hosts are not SSH-reachable Linux hypervisors:
 
-- **No dispatch is attempted, and no budget is spent.** A denylist of `compute_zone_type.code` — seeded with `esxi` and nothing else — marks the cloud non-dispatchable before any host is contacted. Unknown cloud types are deliberately *not* vetoed; they fall through to the previous behaviour, because a wrong denylist entry costs timeouts and says so loudly, while a wrong allowlist entry silently vetoes a site that would have worked.
+- **No dispatch is attempted, and no budget is spent.** A denylist of `compute_zone_type.code` marks the cloud non-dispatchable before any host is contacted: `esxi` from 0.3.87, and `vmware` (vCenter) from 0.3.107. From 0.3.107 a host is also skipped when its own platform is `esxi` or its server type is `vmwareHypervisor`. Each entry was added only after it was seen on a real appliance. Unknown cloud types are deliberately *not* vetoed; they fall through to the previous behaviour, because a wrong denylist entry costs timeouts and says so loudly, while a wrong allowlist entry silently vetoes a site that would have worked.
 - **Mixed estates partition rather than veto.** Four KVM hosts and one ESXi host in one report: the KVM hosts are contacted and reported exactly as before, and the ESXi host is excluded ahead of dispatch. A non-dispatchable cloud in your estate does not cost you the telemetry from the rest of it.
 - **The exclusion is stated once for the run**, not once per phase, and as a neutral note rather than a failure — six phases each announcing the same fact is five redundant lines on screen.
 - **The starvation advice no longer misdirects.** Where the budget ran out and *no* host answered at any point in the run, Perch now says raising the budget will not help. The previous text told you to raise a budget that buys nothing but more waiting.
 
 ### Why this section exists
 
-**All of that is unit-tested. None of it has ever been run against a live ESXi cloud.**
+**All of that is unit-tested. Only the vCenter exclusion has been run against a live estate.**
 
-An ESXi cloud was stood up for exactly this verification. It hit an unrelated Morpheus permissions problem, and the work was parked before a single Perch run was ever observed against it. The fixtures the behaviour was designed from are real rows, read from that appliance after the cloud synced. The behaviour built on top of them is not.
+A standalone ESXi cloud was stood up for exactly this verification. It hit an unrelated Morpheus permissions problem, and the work was parked before a single Perch run was ever observed against it. The fixtures the behaviour was designed from are real rows, read from that appliance after the cloud synced. The behaviour built on top of them is not.
 
-So the honest claim is the one in the heading — **handled as designed, unverified against a real VMware estate** — and not that VMware works. The tests establish that the code does what the specification says. They establish nothing about whether the specification was right about your estate, and §0 of this document is the standing reason to doubt that.
+So the honest claim is the one in the heading — **handled as designed, and only partly verified** — and not that VMware works. The tests establish that the code does what the specification says. They establish nothing about whether the specification was right about your estate, and §0 of this document is the standing reason to doubt that.
 
-**If you are pointing Perch at VMware-managed Morpheus, you are the first to do it.** Whatever you see is the most valuable report this beta can receive — including it simply working. Use [`it-worked.yml`](../../../issues/new?template=it-worked.yml) if it drew something, or [`schema-difference.yml`](../../../issues/new?template=schema-difference.yml) if your cloud type code is not `esxi`, since the denylist above is keyed on exactly that string. See [Feedback](../FEEDBACK.md).
+**If you are pointing Perch at VMware-managed Morpheus, you are the first to do it.** Whatever you see is the most valuable report this beta can receive — including it simply working. Use [`it-worked.yml`](../../../issues/new?template=it-worked.yml) if it drew something, or [`schema-difference.yml`](../../../issues/new?template=schema-difference.yml) if your VMware cloud's type code is neither `esxi` nor `vmware`, since the denylist above is keyed on exactly those strings. See [Feedback](../FEEDBACK.md).
 
 ---
 

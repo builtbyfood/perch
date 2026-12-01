@@ -1,6 +1,6 @@
 # Diagnostics
 
-Perch has been developed and verified against exactly one environment — a small KVM / Open vSwitch estate. Yours is almost certainly different, and that difference is usually the answer.
+Perch has been developed and verified against exactly one environment: a small KVM estate, on Open vSwitch under Morpheus 9.0 and on Linux bridges (HVM 2.0) under 9.1.0. See [Limitations §0](LIMITATIONS.md). Yours is almost certainly different, and that difference is usually the answer.
 
 These tools exist to capture *what is different*, so an empty layer or a wrong glyph can be diagnosed rather than guessed at.
 
@@ -95,7 +95,7 @@ chmod +x perch-diag-hypervisor.sh
 
 Run on **each** hypervisor. Read-only — it runs the same commands Perch runs, plus the checks that explain why one of them might not work.
 
-**A likely finding: your stack may not be KVM + Open vSwitch.** Host telemetry assumes libvirt and OVS. On VMware, Nutanix, Hyper-V or Linux-bridge KVM it cannot work as built, and the script says so plainly. That is a limitation to report, not a bug to debug.
+**A likely finding: your stack may not be KVM + Open vSwitch.** Host telemetry assumes libvirt, and the two flow layers assume OVS. On VMware, Nutanix or Hyper-V none of it can work as built; on Linux-bridge KVM the two flow layers cannot. The script says so plainly. That is a limitation to report, not a bug to debug.
 
 The script also answers the commonest flow-layer question — **why is it empty?** Usually because no VM on that host talks directly to another VM on the same host. That is a fact about your traffic.
 
